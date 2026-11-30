@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.2.0
+
+- Open WebUI 升到 `v0.13.5`（`shared/images.lock` 換 digest）。上游 0.13.0、0.13.1、0.13.5 都標示含安全修正、建議盡快更新（細節待 CVE 公告）。與 NAS 使用情境相關的修正：0.13.2 修正以 HTTP 從區網位址開啟時聊天畫面一直轉圈（`crypto.randomUUID is not a function`）；0.13.4 修正 Ollama 的 OpenAI 相容工具呼叫回 400。
+- **Open WebUI 這版有資料庫遷移，升級後不能退回 0.12.x。** 0.13.0 與 0.13.1 調整資料表；0.13.5 把所有聊天紀錄改為逐則訊息儲存，新舊格式互不相容。轉換在第一次啟動時分批進行，中斷後會接續。要保留退路，請在升級前備份 Open WebUI 的資料目錄（`WEBUI_DATA_PATH`）。
+- **0.13.1 改變了幾個預設值**：使用原生函式呼叫（預設）時，上傳的附檔不再自動放進對話，改由模型以檔案工具讀取；不支援工具呼叫的模型會看不到附檔，要在模型的 Capabilities 開啟「Preload files」。`RAG_TOP_K` 與 `RAG_TOP_K_RERANKER` 由 3 改為 10、`CHUNK_SIZE` 由 1000 改為 1024（自行存過的值不受影響；新的切塊大小只套用到之後處理的檔案，既有知識庫要重建索引）。側邊對話改存成一般聊天。
+- Ollama 升到 `0.40.19`。這段期間與 Linux 相關的變更：OpenAI 相容端點不再把 `temperature`、`top_p` 固定為 1.0，改用模型本身的預設值；沒有模型時 `/v1/models` 回空陣列而非 `null`；關閉 thinking 時改用模型最低的推理等級；llama.cpp 隨之更新。映像仍含 `cuda_v12`。
+- 升級時會在背景下載兩個新映像，舊版繼續服務，下載完成後兩個容器各重建一次；模型與聊天資料保留。在 QuTS hero h6.1.0、CPU 不支援 AVX、裝有 NVIDIA 顯示卡的 NAS 上由 v2.1.1 實測升級：映像已預拉時網頁中斷 134 秒，期間 Open WebUI 跑完 10 個資料庫遷移，既有的 4 個聊天、12 則訊息全數轉為新格式；Ollama 認到顯示卡（cuda_v12、驅動 12.9），生成為 100% GPU。
+- ghcr.io 對單一連線限速，Open WebUI 映像中約 1.15 GB 的那一層可能反覆中斷、拉取很久。背景下載最多嘗試 3 次，都失敗時舊版照常服務；之後可執行 `sudo /etc/init.d/openwebui-ollama.sh bgpull` 在背景再下載一次，完成後自動換版。
+- 兩個新映像各約 5 GB，加上舊版映像，Container Station 的磁碟空間可能不足，拉取時會出現 `no space left on device`。升級前請確認有足夠空間，並可移除不再使用的舊映像。
+- 若 `.conf` 裡自行設定過 `OLLAMA_IMAGE` 或 `WEBUI_IMAGE`，以你的設定為準，不會換版。
+- 建置工具：`softprops/action-gh-release` 3.0.4。
+
 ## v2.1.1
 
 - Open WebUI 升到 `v0.12.5`（`shared/images.lock` 換 digest）。上游 0.12.4 與 0.12.5 都標示含安全修正、建議盡快更新（細節待 CVE 公告）。**0.12.4 起映像改為 Debian 13 上的 Python 3.12**（原為 Debian 12、Python 3.11），若在容器內以 pip 安裝過自訂函式或工具的套件，需改用支援 3.12 的版本。與 Ollama 相關的修正：Playground 的 Controls（如 Temperature、Seed）現在會送到 Ollama 模型；嵌入模型的查詢與內容前綴可在「管理員設定 > 文件」設定。
