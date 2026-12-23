@@ -1,5 +1,20 @@
 # Changelog
 
+## v2.4.0
+
+- Open WebUI 升到 `v0.14.3`（`shared/images.lock` 換 digest）。上游 0.14.1、0.14.2、0.14.3 都標示含安全修正、建議盡快更新（細節待 CVE 公告）。新功能包括可儲存與分享的互動產物（Library > Artifacts）、多人畫布、首頁小工具。與 NAS 使用情境相關的修正：0.14.3 修正以 HTTP 開啟且關閉 WebSocket 時回覆不會逐字顯示，以及登入更新期間關閉或重新整理分頁後，新分頁空白最多 15 秒的問題。
+- **Open WebUI 這版有資料庫遷移，升級後不能退回 0.14.0。** 第一次啟動會跑 6 個遷移（封存使用者、筆記連結與歷史、畫布、產物、釘選、nonce 資料表）。要保留退路，請在升級前備份 Open WebUI 的資料目錄（`WEBUI_DATA_PATH`）。
+- **升級前請先檢查資料夾記憶。** 存在共享資料夾裡的記憶原本只有自己看得到，0.14.1 起改為資料夾成員共用，既有的也包含在內。不想公開的請在升級前刪除。
+- **登入方式改變（0.14.2）**：升級後瀏覽器要重新登入。瀏覽器登入預設最長四週，原本把有效期設成 0 或 -1（永不過期）的，改以 `SESSION_MAX_AGE` 為準（預設 90 天）。瀏覽器登入不再回傳 token，管理員也不能再從介面複製 JWT，腳本請改用 API 金鑰。建立或更換 API 金鑰前，需在五分鐘內登入或驗證過身分。以反向代理提供 HTTPS 時，代理要把原始的 HTTPS 通訊協定轉送給 Open WebUI。
+- **其他不相容變更**：ColBERT 重排序模型所需的 `colbert-ai` 不再內建；`ENABLE_ORJSON` 失效，改用 `ENABLE_JITER`；內建工具 `create_tool`、`view_note` 改為 `manage_tool`、`manage_note`，`/api/v1/folders/shared` 併入 `/api/v1/folders/`，直接呼叫這些工具或 API 的整合要跟著修改。
+- Ollama 升到 `0.40.25`。這段期間與 Linux 相關的變更：GGUF 模型的回覆中途中斷時回報錯誤，不再當成完整回覆；OpenAI 相容 API 的工具呼叫更可靠，並支援 `max_completion_tokens`；registry 回應格式異常時，拉取或推送不再讓伺服器當掉；Qwen 模型在沒有要求工具時，不再因格式錯誤的工具呼叫而報錯；新增 Nemotron 3.5 Decision、d3.1-nano、Clef 2、MolmoWeb2 等模型支援；llama.cpp 隨之更新。映像仍含 `cuda_v12` 與 `cuda_v13`。
+- 升級時會在背景下載兩個新映像，舊版繼續服務，下載完成後兩個容器各重建一次；模型與聊天資料保留。在 QuTS hero h6.1.0、CPU 不支援 AVX、裝有 NVIDIA 顯示卡的 NAS 上由 v2.3.0 實測升級：映像已預拉時網頁中斷約 5 分鐘（期間 NAS 有其他測試負載），Open WebUI 完成 6 個遷移，既有的 4 個聊天、12 則訊息全數保留；另以全新安裝確認，從區網以 HTTP 開啟時，登入、重新整理與開新分頁都維持登入狀態。Ollama 認到顯示卡，生成為 100% GPU。
+- **NVIDIA 驅動 580 以上的 NAS，模型第一次載入可能要好幾分鐘。** Ollama 會依驅動版本自動選用 `cuda_v13`。在上述 NAS（驅動 580.159、RTX A2000 12GB）以 12B 模型實測，第一次回覆要約 217 秒，改用 `cuda_v12` 為 12 秒，載入後的生成速度相同（約 16 tok/s）。Ollama 0.40.21 也一樣，不是這版造成的。遇到時可在 `.conf` 設定 `OLLAMA_EXTRA_ARGS="-e OLLAMA_LLM_LIBRARY=cuda_v12"`，再執行 `sudo /etc/init.d/openwebui-ollama.sh restart`。
+- 兩個新映像各約 5 GB，加上舊版映像，Container Station 的磁碟空間可能不足，拉取時會出現 `no space left on device`。升級前請確認有足夠空間，並可移除不再使用的舊映像。
+- ghcr.io 有時對單一連線限速，Open WebUI 映像可能拉取很久或中斷。背景下載最多嘗試 3 次，都失敗時舊版照常服務；之後可執行 `sudo /etc/init.d/openwebui-ollama.sh bgpull` 在背景再下載一次，完成後自動換版。
+- 若 `.conf` 裡自行設定過 `OLLAMA_IMAGE` 或 `WEBUI_IMAGE`，以你的設定為準，不會換版。
+- 建置工具：`softprops/action-gh-release` 3.0.5。
+
 ## v2.3.0
 
 - Open WebUI 升到 `v0.14.0`（`shared/images.lock` 換 digest）。上游標示含安全修正、建議盡快更新（細節待 CVE 公告）。新功能包括排程自動化、以 Python 程式一次呼叫多個工具、工具沙箱、子代理預設模型，大檔上傳也變快。
